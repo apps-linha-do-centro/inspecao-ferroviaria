@@ -1,5 +1,11 @@
 # Histórico de publicações
 
+## V25 — GPS durante a inspeção de trem
+
+Mapa com base ferroviária local, posição em movimento, sentido de deslocamento, precisão e idade da última leitura. A inspeção usa a posição medida perto do momento do apontamento e mantém o KM manual como alternativa.
+
+O navegador prepara os arquivos da nova versão mantendo ativa a versão usada pelas telas já abertas. A atualização mantém o cache imediatamente anterior e não altera a base local de inspeções, fotos, rascunhos e histórico. Esta distribuição mantém o endereço e o manifesto da V24.
+
 ## V24 — 27/11/2026
 
 Inspeção a pé com foto opcional da anomalia, rodapé com KM, coordenadas e horário do registro, e inclusão no PDF. O mesmo aplicativo é compilado para Sites e GitHub Pages. O comando pnpm build:pages gera a distribuição em github-pages/dist/.
