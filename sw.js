@@ -1,7 +1,7 @@
 const ROOT = new URL(self.registration.scope);
 const PREFIX = ROOT.pathname === "/" ? "inspecao-ferroviaria-" : "inspecao-pages-" + ROOT.pathname + "-";
-const BUILD_ASSETS = ["assets/html2canvas-DGxc0aul.js","assets/index-RDQ1gvra.css","assets/index-U75lJlAI.js","assets/index.es-DN8YdN-1.js","assets/purify.es-D0jS7ypB.js"]; // Replaced with the published build's offline assets.
-const CACHE = PREFIX + "v24-91a3c9b41e96";
+const BUILD_ASSETS = ["assets/html2canvas-DsVzCgR6.js","assets/index-CtarU5BZ.css","assets/index-Dg-CFgLM.js","assets/index.es-D53enmZ3.js","assets/purify.es-D0jS7ypB.js"]; // Replaced with the published build's offline assets.
+const CACHE = PREFIX + "v25-8590a3b6c6c4";
 const APP_SHELL = ["", "manifest.webmanifest", "favicon.svg", "railway-segments-v2.bin", ...BUILD_ASSETS]
   .map((path) => new URL(path, ROOT).href);
 let cacheWritesEnabled = true;
@@ -37,15 +37,18 @@ self.addEventListener("message", (event) => {
 });
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
+  // Let the browser activate the new worker once the previous worker has no clients.
+  event.waitUntil(caches.open(CACHE).then((cache) =>
+    cache.addAll(APP_SHELL.map((url) => new Request(url, { cache: "reload" }))),
+  ));
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key.startsWith(PREFIX) && key !== CACHE).map((key) => caches.delete(key))),
-    ).then(() => self.clients.claim()),
-  );
+  event.waitUntil(caches.keys().then((keys) => {
+    const previous = keys.filter((key) => key.startsWith(PREFIX) && key !== CACHE);
+    // Keep the immediately previous files for pages restored by the browser.
+    return Promise.all(previous.slice(0, -1).map((key) => caches.delete(key)));
+  }));
 });
 
 self.addEventListener("fetch", (event) => {
@@ -56,25 +59,24 @@ self.addEventListener("fetch", (event) => {
       || url.pathname.startsWith(new URL("notas-lc-campo/", ROOT).pathname)) return;
   if (request.mode === "navigate") {
     if (url.pathname !== ROOT.pathname && url.pathname !== new URL("index.html", ROOT).pathname) return;
-    const network = fetch(request)
-        .then(async (response) => {
-          const copy = response.clone();
-          if (response.ok) await saveCachedResponse(ROOT.href, copy);
-          return response;
-        })
-        .catch(async () => (await caches.match(ROOT.href)) || Response.error());
-    event.waitUntil(network.then(() => undefined));
-    event.respondWith(network);
+    event.respondWith(caches.match(ROOT.href, { cacheName: CACHE }).then(async (cached) => {
+      if (cached) return cached;
+      const response = await fetch(request).catch(() => Response.error());
+      if (response.ok) await saveCachedResponse(ROOT.href, response.clone()).catch(() => undefined);
+      return response;
+    }));
     return;
   }
-  const network = fetch(request)
-        .then(async (response) => {
-          if (response.ok) {
-            await saveCachedResponse(request, response.clone());
-          }
-          return response;
-        })
-        .catch(async () => (await caches.match(request)) || Response.error());
-  event.waitUntil(network.then(() => undefined));
-  event.respondWith(caches.match(request).then(cached => cached || network));
+  event.respondWith(caches.match(request, { cacheName: CACHE }).then(async (cached) => {
+    if (cached) return cached;
+    if (url.pathname.startsWith(new URL("assets/", ROOT).pathname)
+        || url.pathname.startsWith(new URL("_next/static/", ROOT).pathname)) {
+      const previous = (await caches.keys()).filter((key) => key.startsWith(PREFIX) && key !== CACHE).at(-1);
+      const oldAsset = previous && await caches.match(request, { cacheName: previous });
+      if (oldAsset) return oldAsset;
+    }
+    const response = await fetch(request).catch(() => Response.error());
+    if (response.ok) await saveCachedResponse(request, response.clone()).catch(() => undefined);
+    return response;
+  }));
 });
