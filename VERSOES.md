@@ -1,5 +1,11 @@
 # Histórico de publicações
 
+## V26 — base ferroviária corrigida
+
+A [Inspeção Ferroviária V26](https://inspecao-ferroviaria-via.felipe-lemos090191.chatgpt.site/) usa uma base de 453.166 segmentos, com 4.399 ligações recuperadas dos pontos originais e 7 interpolações curtas.
+
+A cópia [railway-segments-v3.bin.gz](railway-segments-v3.bin.gz) contém o mesmo arquivo binário usado pelo aplicativo. Após descompactar, o SHA-256 de `railway-segments-v3.bin` é `3384dfdccc8caefd765b32dc25a955c5b5d7200258e8825373ea6bed28ff108c`.
+
 ## V25 — GPS durante a inspeção de trem
 
 Mapa com base ferroviária local, posição em movimento, sentido de deslocamento, precisão e idade da última leitura. A inspeção usa a posição medida perto do momento do apontamento e mantém o KM manual como alternativa.
