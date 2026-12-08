@@ -1,5 +1,9 @@
 # Histórico de publicações
 
+## V27 — km durante a inspeção de trem
+
+O km ferroviário aparece junto ao status do GPS e acompanha a posição. Nos novos apontamentos, LC1 e LC2 são preenchidos apenas na FCL. A base ferroviária é a mesma da V26.
+
 ## V26 — base ferroviária corrigida
 
 A [Inspeção Ferroviária V26](https://inspecao-ferroviaria-via.felipe-lemos090191.chatgpt.site/) usa uma base de 453.166 segmentos, com 4.399 ligações recuperadas dos pontos originais e 7 interpolações curtas.
