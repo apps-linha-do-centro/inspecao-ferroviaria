@@ -1,8 +1,8 @@
 const ROOT = new URL(self.registration.scope);
 const PREFIX = ROOT.pathname === "/" ? "inspecao-ferroviaria-" : "inspecao-pages-" + ROOT.pathname + "-";
-const BUILD_ASSETS = ["assets/html2canvas-DsVzCgR6.js","assets/index-CtarU5BZ.css","assets/index-Dg-CFgLM.js","assets/index.es-D53enmZ3.js","assets/purify.es-D0jS7ypB.js"]; // Replaced with the published build's offline assets.
-const CACHE = PREFIX + "v25-8590a3b6c6c4";
-const APP_SHELL = ["", "manifest.webmanifest", "favicon.svg", "railway-segments-v2.bin", ...BUILD_ASSETS]
+const BUILD_ASSETS = ["assets/html2canvas-BZX-Imv8.js","assets/index-B0hzJ05Y.css","assets/index-CDbVarNe.js","assets/index.es-nrMP6lfZ.js","assets/purify.es-D0jS7ypB.js"]; // Replaced with the published build's offline assets.
+const CACHE = PREFIX + "v27-f95298217990";
+const APP_SHELL = ["", "manifest.webmanifest", "favicon.svg", "railway-segments-v3.bin.gz", ...BUILD_ASSETS]
   .map((path) => new URL(path, ROOT).href);
 let cacheWritesEnabled = true;
 let clearingCache = false;
