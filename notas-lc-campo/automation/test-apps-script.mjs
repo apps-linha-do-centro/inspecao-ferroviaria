@@ -25,6 +25,18 @@ assert.throws(()=>realValidator(make(rows.filter(r=>r[0]!=='CFBV'))));
 const invalid=structuredClone(rows);invalid[0][0]='OUTRO';assert.throws(()=>realValidator(make(invalid)));
 const sanitized=realSanitizer(full);assert(!sanitized.includes('Nome privado'));assert(!sanitized.includes('Nome do autor'));
 assert.equal(realValidator(sanitized).total,600);
+assert(!sanitized.includes('Texto longo da nota'));
+const longText='Primeira linha; "sinal"\nSegunda linha';
+const reportWithLongText=[
+  columns.concat(['Nome do autor da nota','TEXTO LONGO DA NOTA']).join(','),
+  ...rows.map((row,i)=>row.concat(i?'':'"'+longText.replaceAll('"','""')+'"').join(','))
+].join('\n');
+const sanitizedWithLongText=csv(realSanitizer(reportWithLongText),',');
+assert.equal(sanitizedWithLongText[0].at(-1),'Texto longo da nota');
+assert.equal(sanitizedWithLongText[1].at(-1),longText);
+assert.equal(sanitizedWithLongText[2].at(-1),'');
+assert(!sanitizedWithLongText[0].includes('Nome do autor da nota'));
+
 ctx.validarVolumeV4_({total:600,counts:stats.counts,hash:'other'},{total:600,coordination_counts:stats.counts},'2026-11-17');
 assert.throws(()=>ctx.validarVolumeV4_({total:600,counts:stats.counts,hash:'other'},{total:100},'2026-11-17'));
 console.log('PASS: real six-center Apps Script validator, partial/unknown rejection, sanitized ingress and future 35% guard.');

@@ -37,10 +37,24 @@ const saved=run('JSON.stringify(sessions)');run('resetFilters();renderNotes()');
 for(const [id,expected] of [['000014001617','14001617'],['14001617','14001617'],['0000','0'],['',''],['00009007199254740993','9007199254740993']]){
  ctx.idInput=id;assert.equal(run('displayNoteId(idInput)'),expected);
 }
-const t=run('Object.values(active().treatments)[0]');
-ctx.exportSession={name:'Teste',collaborator:'Teste',treatments:{x:{note:{...ctx.testNote,id:'000012345678'},status:'Manter'}}};
+const noteIndex=ctx.testNote.index;
+const originalSheet=raw.abas[0];
+const longText='Texto detalhado <sinal>\nSegunda linha';
+const columns=[...originalSheet.colunas];
+const reportRow=[...originalSheet.linhas[noteIndex]];
+let longTextIndex=columns.indexOf('Texto longo da nota');
+if(longTextIndex<0){longTextIndex=columns.length;columns.push('Texto longo da nota')}
+reportRow[longTextIndex]=longText;
+const noteWithLongText=core.parseBase({...raw,abas:[{colunas:columns,linhas:[reportRow]},raw.abas[1]]}).notes[0];
+assert.equal(noteWithLongText.description,ctx.testNote.description);
+assert(!Object.hasOwn(noteWithLongText.original,'Texto longo da nota'));
+ctx.noteWithLongText=noteWithLongText;
+run('openNote(noteWithLongText)');
+assert(node('#dialogContent').innerHTML.includes('<details class="observation"><summary>Observações da Nota</summary>'));
+assert(node('#dialogContent').innerHTML.includes('Texto detalhado &lt;sinal&gt;\nSegunda linha'));
+ctx.exportSession={name:'Teste',collaborator:'Teste',treatments:{x:{note:{...noteWithLongText,id:'000012345678'},status:'Manter'}}};
 const snapshot=JSON.stringify(ctx.exportSession);
-const csv=await run('csvBlob(exportSession)').text();assert(csv.includes('"12345678"'));assert(!csv.includes('000012345678'));
+const csv=await run('csvBlob(exportSession)').text();assert(csv.includes('"12345678"'));assert(!csv.includes('000012345678'));assert(!csv.includes('Texto detalhado'));
 ctx.exportSession.treatments.x.status='Alterar';ctx.exportSession.treatments.x.text=JSON.stringify({nota:'000012345678',alteracoes:[]});
 assert.equal(JSON.parse(run('reportTreatmentText(exportSession.treatments.x)')).nota,'12345678');
 assert.equal(JSON.parse(run('correctionText(exportSession.treatments.x.note,[])')).nota,'12345678');
@@ -51,7 +65,7 @@ ctx.exportSession.start='2026-11-16T12:00:00Z';ctx.exportSession.end='2026-11-16
 // Capture text passed to the real PDF renderer, while still generating a valid PDF.
 const pdfText=[];const createPDF=ctx.PDFLib.PDFDocument.create;
 ctx.PDFLib.PDFDocument.create=async(...args)=>{const pdf=await createPDF(...args),addPage=pdf.addPage.bind(pdf);pdf.addPage=(...args)=>{const page=addPage(...args),draw=page.drawText.bind(page);page.drawText=(value,...options)=>{pdfText.push(value);return draw(value,...options)};return page};return pdf};
-const pdf=await run('pdfBlob(exportSession)');assert(pdf.size>0);assert(pdfText.some(v=>v.includes('Nota 12345678')));assert(pdfText.every(v=>!v.includes('000012345678')));
+const pdf=await run('pdfBlob(exportSession)');assert(pdf.size>0);assert(pdfText.some(v=>v.includes('Nota 12345678')));assert(pdfText.every(v=>!v.includes('000012345678')&&!v.includes('Texto detalhado')));
 ctx.PDFLib.PDFDocument.create=createPDF;
 delete ctx.exportSession.start;delete ctx.exportSession.end;
 assert.equal(JSON.stringify(ctx.exportSession),snapshot,'Display and exports must not change saved note IDs');

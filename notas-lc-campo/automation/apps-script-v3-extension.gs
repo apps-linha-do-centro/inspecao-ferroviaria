@@ -31,6 +31,8 @@ function lerNotasV4_(texto){
 function validarCsvLCV4_(text){const r=lerNotasV4_(text);return {total:r.total,counts:r.counts};}
 function sanitizarNotasV4_(text){
  const r=lerNotasV4_(text),cols=COLUNAS_NOTAS_V4.concat(['Campo de ordenação','Centro de trabalho responsável']);
+ const longText='Texto longo da nota';
+ if(r.head.includes(normalizarColuna_(longText)))cols.push(longText);
  const indices=cols.map(h=>r.head.indexOf(normalizarColuna_(h)));
  const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
  return [cols,...r.data.map(row=>indices.map(i=>i<0?'':row[i]))].map(row=>row.map(quote).join(',')).join('\r\n')+'\r\n';

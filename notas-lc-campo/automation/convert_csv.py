@@ -69,6 +69,8 @@ if len(rows)>=500:
         raise SystemExit('REJEITADO: perfil divergente do relatorio de notas LC; '
                          f'IDs invalidos={invalid_ids}, centros LC={lc_centers}/{total}, '
                          f'ativos LC={lc_assets}/{total}, datas={dates}/{total}')
+long_text_column = 'Texto longo da nota'
+has_long_text = normalize_header(long_text_column) in names
 out=[]
 for r in rows:
     nota=get(r,'Número da nota')
@@ -80,7 +82,7 @@ for r in rows:
     raw_center=get(r,'Centro para centro de trabalho responsável').upper()
     if raw_center not in POLICY['centers']: raise SystemExit('REJEITADO: coordenação desconhecida '+raw_center)
     centro=raw_center.removeprefix('C')
-    out.append([
+    row = [
       centro,get(r,'Tipo de atividade de manutenção'),nota,priority,
       get(r,'Data da nota'),get(r,'Local de instalação TPLNR'),
       get(r,'Texto breve'),get(r,'Codificação 1'),get(r,'Texto breve para o código'),
@@ -88,8 +90,13 @@ for r in rows:
       get(r,'Market Dist Start 2'),get(r,'Marcador para o ponto final').replace('KM','KM '),
       get(r,'Maker Dist End 1'),get_optional(r,'Campo de ordenação'),
       get_optional(r,'Centro de trabalho responsável')
-    ])
+    ]
+    if has_long_text:
+        row.append(get_optional(r, long_text_column))
+    out.append(row)
 columns=['Coordenação','TAM','Número da Nota','Prioridade','Data da Nota','Ativo','Descrição','Código anomalia','Anomalia','Marcador inic.','Distância inic.','Marcador final','Distância final','Campo de ordenação','Centro de trabalho responsável']
+if has_long_text:
+    columns.append(long_text_column)
 data={'source_sha256':hashlib.sha256(src.read_bytes()).hexdigest(),'versao_base':datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-3))).strftime('%Y-%m-%d'),'abas':[{'colunas':columns,'linhas':out},{'colunas':['TAM','Descrição'],'linhas':[]}]}
 with gzip.open(dest,'wt',encoding='utf-8',compresslevel=9) as f: json.dump(data,f,ensure_ascii=False,separators=(',',':'))
 print('Notas convertidas:',len(out))
