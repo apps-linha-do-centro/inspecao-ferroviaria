@@ -135,3 +135,9 @@ Fonte: `01. NEXA.zip`, SHA-256 e índices originais em `nexa-source.json`. O imp
 A quilometragem é **aproximada**: a distância acumulada entre mudanças do campo KM original é escalada entre os marcos inteiros. O final usa 5 + 93,510 m do DBF do eixo (arredondado para 5+094 no aplicativo). Sample e SEQ não são tratados como metros. A associação ao ativo MF-RPB-FBF_FAW-L000001 foi fornecida pelo usuário. A referência identifica somente esse ativo-raiz, inclusive a nota alocada em FCL, sem estender a associação a outros ativos do RPB. O nome da referência sinaliza “km aproximado”.
 
 Reprodução: `python3 notas-lc-campo/automation/import_nexa.py --source /caminho/01.\ NEXA.zip --app notas-lc-campo`. O ZIP não é publicado. Os testes verificam GPS e consulta manual no km 0+111, marcos, preservação do binário anterior e isolamento de ramal/ativo.
+
+### Testes de regressão independentes da extração diária
+
+Os testes de comportamento (filtros, KM manual, GPS, YAG, atualização e conferências) usam cenários sintéticos: `test-fixtures.mjs` e dados criados nos testes Python. Não devem exigir a presença de um número de nota, colaborador, quantidade ou ocorrência em um KM na base diária. Uma nota pode sair da base por baixa legítima. Os testes de KM exercitam tanto a presença quanto a ausência de notas (inclusive FBR no KM 530); referências geográficas oficiais continuam disponíveis independentemente das notas.
+
+As verificações de integridade dos arquivos geográficos reais, de cache e do contrato de entrada do SAP continuam obrigatórias. A validação da base recebida (coordenações, limites de volume, duplicidades, formato e datas) não deve ser removida nem ignorada para contornar uma falha de regressão. Arquivos de teste jamais devem virar dados publicados em `notes.json.gz` ou `audit-data.js`.

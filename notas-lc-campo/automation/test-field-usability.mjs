@@ -1,3 +1,4 @@
+import {fixtureBase} from './test-fixtures.mjs';
 import fs from 'node:fs';import vm from 'node:vm';import zlib from 'node:zlib';import assert from 'node:assert/strict';
 const root=new URL('../',import.meta.url),read=n=>fs.readFileSync(new URL(n,root));
 const nodes=new Map,stored=new Map;
@@ -5,7 +6,7 @@ const node=s=>{if(!nodes.has(s))nodes.set(s,{value:'',textContent:'',innerHTML:'
 const ctx={console,TextDecoder,TextEncoder,Uint8Array,Int32Array,AbortController,setTimeout,clearTimeout,localStorage:{getItem:k=>stored.get(k)||null,setItem:(k,v)=>stored.set(k,String(v))},window:{addEventListener(){}},navigator:{onLine:false},document:{querySelector:node,querySelectorAll:()=>[]}};
 vm.createContext(ctx);for(const file of ['core.js','audit.js'])vm.runInContext(read(file).toString(),ctx);
 const code=read('app.js').toString();vm.runInContext(code.slice(0,code.indexOf("\n$('#beginAgainBtn').onclick=")),ctx);
-const raw=JSON.parse(zlib.gunzipSync(read('notes.json.gz'))),tracks=JSON.parse(read('tracks.json')),bytes=zlib.gunzipSync(read('rail.bin.gz'));
+const raw=fixtureBase(),tracks=JSON.parse(read('tracks.json')),bytes=zlib.gunzipSync(read('rail.bin.gz'));
 ctx.raw=raw;ctx.inputTracks=tracks;ctx.inputRail=new Int32Array(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
 const run=s=>vm.runInContext(s,ctx);
 run('base=C.parseBase(raw);C.classifyLocations(base.notes);tracks=inputTracks;rail=inputRail;queryScope="all"');

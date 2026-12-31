@@ -1,3 +1,4 @@
+import {fixtureBase} from './test-fixtures.mjs';
 process.on('uncaughtException',e=>{console.error(e.message);console.error(String(e.stack).split('\n').filter(l=>l.length<500).join('\n'));process.exit(1)});
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -9,9 +10,9 @@ const nodes=new Map;
 const node=s=>{if(!nodes.has(s))nodes.set(s,{value:'',textContent:'',innerHTML:'',hidden:false,focus(){},scrollIntoView(){},style:{},classList:{toggle(){}},querySelectorAll:()=>[],close(){this.open=false},showModal(){this.open=true},addEventListener(){},appendChild(){}});return nodes.get(s)};
 let registered,stored;
 const ctx={console,Blob,File,URL,TextDecoder,TextEncoder,Uint8Array,Int32Array,AbortController,crypto:globalThis.crypto,setTimeout,clearTimeout,localStorage:{getItem:()=>null,setItem(){}},window:{addEventListener(){}},navigator:{onLine:true},document:{querySelector:node,querySelectorAll:()=>[],modelContext:{registerTool:t=>{registered=t}}},FormData:class {constructor(form){this.values=form.values}get(k){return this.values[k]}}};
-vm.createContext(ctx);vm.runInContext(read('core.js').toString(),ctx);vm.runInContext(read('audit.js').toString(),ctx);vm.runInContext(read('audit-data.js').toString(),ctx);vm.runInContext(read('pdf-lib.min.js').toString(),ctx);
+vm.createContext(ctx);vm.runInContext(read('core.js').toString(),ctx);vm.runInContext(read('audit.js').toString(),ctx);ctx.window.LCAudits={};vm.runInContext(read('pdf-lib.min.js').toString(),ctx);
 const app=read('app.js').toString();vm.runInContext(app.slice(0,app.indexOf("\n$('#beginAgainBtn').onclick=")),ctx);
-const raw=JSON.parse(zlib.gunzipSync(read('notes.json.gz'))),tracks=JSON.parse(read('tracks.json')),binary=zlib.gunzipSync(read('rail.bin.gz')),rail=new Int32Array(binary.buffer.slice(binary.byteOffset,binary.byteOffset+binary.byteLength));
+const raw=fixtureBase(),tracks=JSON.parse(read('tracks.json')),binary=zlib.gunzipSync(read('rail.bin.gz')),rail=new Int32Array(binary.buffer.slice(binary.byteOffset,binary.byteOffset+binary.byteLength));
 ctx.raw=raw;ctx.tracksInput=tracks;ctx.railInput=rail;
 vm.runInContext("base=C.parseBase(raw);tracks=tracksInput;rail=railInput;",ctx);
 

@@ -1,10 +1,11 @@
+import {fixtureBase} from './test-fixtures.mjs';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import zlib from 'node:zlib';
 import assert from 'node:assert/strict';
 const site=new URL('../',import.meta.url);
 const app=fs.readFileSync(new URL('app.js',site),'utf8').split("\n$('#beginAgainBtn').onclick=")[0];
-const raw=JSON.parse(zlib.gunzipSync(fs.readFileSync(new URL('notes.json.gz',site))));
+const raw=fixtureBase();
 const oldRaw=structuredClone(raw);oldRaw.abas[0].linhas=oldRaw.abas[0].linhas.slice(0,2);
 const nextRaw=structuredClone(oldRaw);nextRaw.versao_base=new Date(Date.parse(oldRaw.versao_base+'T00:00:00Z')+86400000).toISOString().slice(0,10);
 const previous={raw:oldRaw,status:{version:oldRaw.versao_base,total:2}};

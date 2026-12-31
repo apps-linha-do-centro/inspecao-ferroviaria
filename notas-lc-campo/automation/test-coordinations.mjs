@@ -1,3 +1,4 @@
+import {fixtureBase} from './test-fixtures.mjs';
 process.on('uncaughtException',e=>{console.error(e.message);console.error(String(e.stack).split('\n').filter(l=>l.length<500).join('\n'));process.exit(1)});
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -9,9 +10,9 @@ const nodes=new Map;
 const node=s=>{if(!nodes.has(s))nodes.set(s,{value:'',textContent:'',innerHTML:'',hidden:false,focus(){},scrollIntoView(){},style:{},classList:{toggle(){}},querySelectorAll:()=>[],close(){this.open=false},showModal(){this.open=true},addEventListener(){},appendChild(){}});return nodes.get(s)};
 let registered,stored;
 const ctx={console,Blob,File,URL,TextDecoder,TextEncoder,Uint8Array,Int32Array,AbortController,crypto:globalThis.crypto,setTimeout,clearTimeout,localStorage:{getItem:()=>null,setItem(){}},window:{addEventListener(){}},navigator:{onLine:true},document:{querySelector:node,querySelectorAll:()=>[],modelContext:{registerTool:t=>{registered=t}}},FormData:class {constructor(form){this.values=form.values}get(k){return this.values[k]}}};
-vm.createContext(ctx);vm.runInContext(read('core.js').toString(),ctx);vm.runInContext(read('audit.js').toString(),ctx);vm.runInContext(read('audit-data.js').toString(),ctx);vm.runInContext(read('pdf-lib.min.js').toString(),ctx);
+vm.createContext(ctx);vm.runInContext(read('core.js').toString(),ctx);vm.runInContext(read('audit.js').toString(),ctx);ctx.window.LCAudits={};vm.runInContext(read('pdf-lib.min.js').toString(),ctx);
 const app=read('app.js').toString();vm.runInContext(app.slice(0,app.indexOf("\n$('#beginAgainBtn').onclick=")),ctx);
-const raw=JSON.parse(zlib.gunzipSync(read('notes.json.gz'))),tracks=JSON.parse(read('tracks.json')),binary=zlib.gunzipSync(read('rail.bin.gz')),rail=new Int32Array(binary.buffer.slice(binary.byteOffset,binary.byteOffset+binary.byteLength));
+const raw=fixtureBase(),tracks=JSON.parse(read('tracks.json')),binary=zlib.gunzipSync(read('rail.bin.gz')),rail=new Int32Array(binary.buffer.slice(binary.byteOffset,binary.byteOffset+binary.byteLength));
 ctx.raw=raw;ctx.tracksInput=tracks;ctx.railInput=rail;
 vm.runInContext("base=C.parseBase(raw);tracks=tracksInput;rail=railInput;",ctx);
 
@@ -25,7 +26,7 @@ const run=code=>vm.runInContext(code,ctx);
 run("C.classifyLocations(base.notes,tracks,rail);queryScope='all';renderNotes()");
 assert.equal(Number(node('#nearCount').textContent),raw.abas[0].linhas.length);
 const centers=new Set(raw.abas[0].linhas.map(r=>r[0]));
-assert(centers.has('FBR')&&centers.has('FBV'));
+assert.deepEqual([...centers].sort(),['FBC','FBJ','FBR','FBV','FCL','FFB']);
 for(const c of centers)assert(node('#coordinationOptions').innerHTML.includes('>'+c+'</span>'));
 run("selectedCoordinations.add('FBR');selectedCoordinations.add('FBV');renderNotes()");
 assert.equal(Number(node('#nearCount').textContent),raw.abas[0].linhas.filter(r=>['FBR','FBV'].includes(r[0])).length);
@@ -33,6 +34,7 @@ run("selectedDepartments.add('I');renderNotes()");
 const dept=raw.abas[0].colunas.indexOf('Centro de trabalho responsável');
 assert.equal(Number(node('#nearCount').textContent),raw.abas[0].linhas.filter(r=>['FBR','FBV'].includes(r[0])&&r[dept].startsWith('I')).length);
 assert(!node('#geoCoverageInfo').hidden);
+assert(core.parseBase(raw).notes.some(n=>n.start===null&&n.end===null),'Fixture includes missing KM');
 const saved=run('JSON.stringify(sessions)');run('resetFilters();renderNotes()');assert.equal(run('JSON.stringify(sessions)'),saved);
 for(const [id,expected] of [['000014001617','14001617'],['14001617','14001617'],['0000','0'],['',''],['00009007199254740993','9007199254740993']]){
  ctx.idInput=id;assert.equal(run('displayNoteId(idInput)'),expected);
@@ -95,11 +97,25 @@ assert.equal(run('queryScope'),'near');assert.equal(run('JSON.stringify(sessions
 
 // Regression: manual km selection includes the new coordinates, with note-based fallback where geometry is unavailable.
 const parsed=ctx.RailCore.parseBase(raw).notes;ctx.RailCore.classifyLocations(parsed,tracks,rail);
+assert(parsed.some(n=>n.locationIssue==='Km em branco'));
+assert(parsed.some(n=>n.locationIssue==='Km inconsistente na base'));
 const refs530=ctx.RailCore.manualReferences(parsed,tracks,rail,530000,500);
 assert(refs530.some(r=>r.track.ramal==='VPB'));
 const withoutGeometry=ctx.RailCore.manualReferences(parsed,[],new Int32Array(),530000,500);
 assert(withoutGeometry.some(r=>r.track.coord==='FBR'&&r.track.manualOnly));
 assert(withoutGeometry.some(r=>r.track.coord==='FBV'&&r.track.manualOnly));
+// Explicitly simulate a legitimate daily change: no FBR note remains in the requested interval.
+const noFbrHere=parsed.filter(n=>n.center!=='FBR'||n.start>530500);
+assert(noFbrHere.some(n=>n.center==='FBR'),'FBR still exists elsewhere in the base');
+const remaining=ctx.RailCore.manualReferences(noFbrHere,[],new Int32Array(),530000,500);
+assert(!remaining.some(r=>r.track.coord==='FBR'));
+assert(remaining.some(r=>r.track.coord==='FBV'&&r.track.manualOnly));
+const noNotes=ctx.RailCore.manualReferences([],[],new Int32Array(),530000,500);
+assert.equal(noNotes.length,0);
+const geometryOnly=ctx.RailCore.manualReferences([],tracks,rail,530000,500);
+assert(geometryOnly.some(r=>r.track.coord==='FBV'&&!r.track.manualOnly));
+assert(geometryOnly.every(r=>!r.track.manualOnly));
+assert(refs530.some(r=>r.track.coord==='FBR'&&r.track.manualOnly&&r.track.asset==='MF-VPB-TESTE_FBR-L000001'));
 assert(refs530.some(r=>r.track.coord==='FBV'&&r.track.asset==='MF-VPB-FBV_FBV-L000001'));
 assert.equal(refs530.length,new Set(refs530.map(r=>r.key)).size);
 for(const ref of refs530.filter(r=>r.track.manualOnly)){
@@ -125,7 +141,7 @@ const refsFar=ctx.RailCore.manualReferences(parsed,tracks,rail,999999999,500);
 assert.equal(refsFar.length,0);
 run("manual();$('#manualKm').value='999999+999';$('#manualKm').onblur()");
 assert(node('#manualSubmit').disabled);
-console.log('PASS: manual km 530 includes FBR/FBV assets from notes; route isolation; valid KM ranges; persisted manual reference; null GPS coordinates; no geometry mutation; empty ranges stay blocked.');
+console.log('PASS: manual km 530 covers FBR/FBV fixtures, legitimate disappearance of FBR notes, geometry-only and empty cases; route isolation; valid KM ranges; persisted manual reference; null GPS coordinates; no geometry mutation; empty ranges stay blocked.');
 
 ctx.upgradePosition={source:'Manual',km:530000,track:{asset:'MF-VPB-FBV_FBV-L000001',coord:'FBV',ramal:'VPB',manualOnly:true},trackId:null,lat:null,lon:null};
 const upgraded=run('restoredPosition(upgradePosition)');assert(!upgraded.track.manualOnly);assert(Number.isInteger(upgraded.trackId));assert.equal(upgraded.lat,null);assert.equal(upgraded.lon,null);assert(ctx.upgradePosition.track.manualOnly);
